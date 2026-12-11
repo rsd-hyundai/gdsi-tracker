@@ -2473,8 +2473,8 @@
         document.getElementById('fbPassword').value
       );
     } catch (err) {
-      fbError.textContent = "Email atau password salah, atau domain GitHub belum ditambahkan di Firebase.";
-      fbError.classList.remove('hidden');
+      fbError.textContent = "Error (" + err.code + "): " + err.message;
+        fbError.classList.remove('hidden');
     }
   });
 
