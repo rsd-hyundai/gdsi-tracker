@@ -730,9 +730,10 @@
     var inv = gTxt(getKey(r, key + ' Date')), paid = gTxt(getKey(r, key + ' Paid'));
     var empty = /^[-\u2013\u2014]*$/;
     var d = parseTarget(getKey(r, key + ' Date')), pd = parseTarget(getKey(r, key + ' Paid'));
-    if (!empty.test(paid)) return { k: 'paid', text: 'Paid' + (pd ? ' ' + pd.label : '') };
+    var dl = d ? d.label : (empty.test(inv) ? '' : inv);   // invoice date stays visible once paid
+    if (!empty.test(paid)) return { k: 'paid', text: 'Paid' + (pd ? ' ' + pd.label : ''), date: dl };
     if (empty.test(inv)) return { k: 'none', text: 'Not issued' };
-    if (!d) return { k: 'inv', text: 'Invoiced' };
+    if (!d) return { k: 'inv', text: 'Invoiced', date: dl };
     var late = todayNum() - d.num - PAY_DUE_DAYS;
     if (late > 0) return { k: 'late', text: 'Overdue ' + late + (late === 1 ? ' day' : ' days'), date: d.label };
     return { k: 'inv', text: late === 0 ? 'Due today' : 'Due in ' + -late + (late === -1 ? ' day' : ' days'), date: d.label };
