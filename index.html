@@ -280,27 +280,7 @@
 </style>
 </head>
 <body class="bg-neutral-100 text-neutral-800 min-h-screen">
-<!-- LAYAR LOGIN FIREBASE -->
-<div id="loginScreen" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gradient-to-br from-[#002C5F] via-[#001e42] to-neutral-900">
-  <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden">
-    <div class="bg-[#002C5F] px-6 py-6 text-white">
-      <h1 class="text-lg font-bold">Hyundai Motors Indonesia</h1>
-      <p class="text-xs text-blue-200 mt-0.5">Dealership Development Project Tracker</p>
-    </div>
-    <form id="fbLoginForm" class="p-6 space-y-4">
-      <div>
-        <label class="block text-xs font-bold uppercase text-neutral-600 mb-1">Email</label>
-        <input type="email" id="fbEmail" required placeholder="nama@email.com" class="w-full px-3.5 py-2.5 border border-neutral-300 rounded-xl text-sm focus:outline-none focus:border-[#002C5F]">
-      </div>
-      <div>
-        <label class="block text-xs font-bold uppercase text-neutral-600 mb-1">Password</label>
-        <input type="password" id="fbPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border border-neutral-300 rounded-xl text-sm focus:outline-none focus:border-[#002C5F]">
-      </div>
-      <p id="fbError" class="text-xs font-semibold text-red-600 hidden"></p>
-      <button type="submit" id="fbSubmitBtn" class="w-full py-2.5 bg-[#002C5F] hover:bg-[#001e42] text-white font-bold text-sm rounded-xl transition">Masuk</button>
-    </form>
-  </div>
-</div>
+
 <!-- Header -->
 <header id="mainHeader" class="bg-[#002C5F] text-white shadow-lg">
   <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4">
@@ -656,7 +636,7 @@
       ? '<p class="mt-1.5 text-[11px] text-neutral-600 flex items-center gap-1"><i data-lucide="calendar" class="h-3 w-3 shrink-0"></i><span>Target: <b class="font-semibold text-neutral-800">' + p.target.label + '</b></span></p>'
       : '<p class="mt-1.5 text-[11px] text-neutral-400">Target: not set</p>';
     var b = '';
-    if (p.completed) b = badge('green', 'Completed');
+    if (p.completed) b = badge('green', p.cancelled ? 'Completed · Cancelled' : 'Completed');
     else if (p.target) {
       var d = p.target.num - todayNum();
       if (d < 0) b = badge('red', 'Overdue · ' + (-d) + (-d === 1 ? ' day' : ' days'));
@@ -804,7 +784,7 @@
         editUrl: (function (u) { u = String(u == null ? '' : u).trim(); return /^https:\/\//i.test(u) ? u : ''; })(getKey(r, 'Edit Progress Data')),
         ciSi: String(getKey(r, 'CISI Status') == null ? '' : getKey(r, 'CISI Status')).trim(),
         pay: payInfo(r),
-        target: parseTarget(getTargetRaw(r)), completed: ph[HANDOVER].state === 'done',
+        target: parseTarget(getTargetRaw(r)), cancelled: /cancel+ed/i.test(status), completed: ph[HANDOVER].state === 'done' || /cancel+ed/i.test(status),   // General Status containing "cancelled" counts as finished
         subs: SUBS.map(function (k) { return toPct(getKey(r, k)); })
       };
     }).filter(function (p) { return p.name !== ''; }); // rows without a project name are ignored
@@ -2160,7 +2140,7 @@
     return '<div class="pp-week"><div class="pp-weekh"><b>' + label + '</b><span>' + range + ' · ' + list.length + (list.length === 1 ? ' photo' : ' photos') + '</span></div>' + body + '</div>';
   }
   function ppDue(p) {
-    if (p.completed) return 'Completed';
+    if (p.completed) return p.cancelled ? 'Completed (Cancelled)' : 'Completed';
     if (!p.target) return 'Target not set';
     var d = p.target.num - todayNum();
     return d < 0 ? 'Overdue · ' + (-d) + (-d === 1 ? ' day' : ' days') : d === 0 ? 'Due today' : d + (d === 1 ? ' day left' : ' days left');
@@ -2434,53 +2414,5 @@
 })();
 </script>
 <div id="printRoot"></div>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDxhxfB_C8_LROc5KxL-Ig9Cpk1aK-SFoI",
-  authDomain: "gdsi-tracker.firebaseapp.com",
-  projectId: "gdsi-tracker",
-  storageBucket: "gdsi-tracker.firebasestorage.app",
-  messagingSenderId: "923697252157",
-  appId: "1:923697252157:web:ab9c5a9403a75112bd6754",
-  measurementId: "G-RZDVRETZNR"
-};
-
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const loginScreen = document.getElementById('loginScreen');
-  const loginForm = document.getElementById('fbLoginForm');
-  const fbError = document.getElementById('fbError');
-
-  // Sembunyikan layar login jika sudah berhasil masuk
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      loginScreen.classList.add('hidden');
-    } else {
-      loginScreen.classList.remove('hidden');
-    }
-  });
-
-  // Proses submit login
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    fbError.classList.add('hidden');
-    try {
-      await signInWithEmailAndPassword(
-        auth,
-        document.getElementById('fbEmail').value.trim(),
-        document.getElementById('fbPassword').value
-      );
-    } catch (err) {
-      fbError.textContent = "Error (" + err.code + "): " + err.message;
-        fbError.classList.remove('hidden');
-    }
-  });
-
-  // Opsional: panggil window.logoutTracker() dari konsol atau tombol jika ingin keluar
-  window.logoutTracker = () => signOut(auth);
-</script>
 </body>
 </html>
